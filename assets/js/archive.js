@@ -1,25 +1,38 @@
 (()=>{
- const items=window.NL_DATA||[];const grid=document.getElementById('work-grid'),pag=document.getElementById('pagination');
- if(!grid)return;
- const params=new URLSearchParams(location.search), search=document.getElementById('work-search');
- let category=params.get('category')||'All',q=params.get('q')||'',page=Math.max(1,parseInt(params.get('page')||'1',10)||1);const N=9;let statusFilter=params.get('status')||'',sort=params.get('sort')||'default';const statusSelect=document.getElementById('work-status'),sortSelect=document.getElementById('work-sort');
- const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const bi=(en,zh)=>`<span class="en">${esc(en)}</span><span class="zh">${esc(zh)}</span>`;
- const cats=new Set(['Research','Technology','Music','Literature','Knowledge','Games','Design','Experiments','Film']);if(category!=='All'&&!cats.has(category))category='All';
- const status={published:['Published','已发表'],preprint:['Preprint','预印本'],submitted:['Submitted','投稿中'],completed:['Completed','已完成'],prototype:['Prototype','开发原型'],ongoing:['In progress','进行中'],draft:['Draft','创作稿'],concept:['Concept','构想中']};
- const isText=i=>i.text_only||!i.cover_path||i.cover_path.startsWith("assets/art/");
- const getCover=i=>{return i.cover_path && !i.cover_path.split('/').includes('..') && /^assets\/[a-zA-Z0-9_./-]+$/.test(i.cover_path) ? esc(i.cover_path) : `assets/art/${encodeURIComponent(i.id)}.svg`};
- const responsive=i=>{const v=(i.preview_srcset||[]).filter(x=>/^assets\/[a-zA-Z0-9_./-]+$/.test(x.path)&&Number.isInteger(x.width));return v.length?` srcset="${v.map(x=>`${esc(x.path)} ${x.width}w`).join(', ')}" sizes="(max-width: 700px) 92vw, (max-width: 1050px) 48vw, 34vw"`:""};
- const sync=()=>{const p=new URLSearchParams();if(category!=='All')p.set('category',category);if(q)p.set('q',q);if(page!==1)p.set('page',String(page));if(statusFilter)p.set('status',statusFilter);if(sort!=='default')p.set('sort',sort);try{history.replaceState(null,'',location.pathname+(p.toString()?'?'+p.toString():''));}catch(e){}};
- function render(){const list=items.filter(x=>(!statusFilter||x.status===statusFilter)&&(category==='All'||x.category===category||(x.domains||[]).includes(category))&&`${x.title} ${x.title_en} ${x.summary_zh} ${x.summary_en} ${x.id} ${(x.domains||[]).join(' ')}`.toLowerCase().includes(q.toLowerCase()));if(sort==='recent')list.sort((a,b)=>(parseInt(b.year)||0)-(parseInt(a.year)||0));if(sort==='title')list.sort((a,b)=>String(a.title_en||a.title).localeCompare(String(b.title_en||b.title)));let pages=Math.max(1,Math.ceil(list.length/N));page=Math.max(1,Math.min(page,pages));sync();
-  document.querySelectorAll('[data-category]').forEach(b=>{const on=b.dataset.category===category;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});
-  document.getElementById('result-counter').textContent=`${list.length} ITEMS / PAGE ${page} OF ${pages}`;
-  let shown=list.slice((page-1)*N,page*N);
-  grid.innerHTML=shown.length?shown.map(x=>`<a class="tile ${isText(x)?'text-record-tile':''}" href="p/${encodeURIComponent(x.id)}/index.html">${isText(x)?'':`<div class="art ${['Music','Research','Knowledge','Games','Technology'].includes(x.category)||x.id==='huaian'?'fit-contain':'fit-cover'}"><img alt="Visual preview for ${esc(x.title_en||x.title)}" loading="lazy" decoding="async" src="${getCover(x)}"${responsive(x)}></div>`}<div class="tilemeta"><span>${esc(x.category.toUpperCase())} / ${esc(x.year)}</span><span class="status">${bi(...(status[x.status]||['Ongoing','进行中']))}</span></div><h3>${bi(x.title_en||x.title,x.title)}</h3><p>${bi(x.summary_en||'',x.summary_zh)}</p></a>`).join(''):`<div class="empty-hint" style="grid-column:1/-1">${bi('No matching entries. Try another category or keyword.','没有找到符合条件的作品，试试其他关键词或分类。')}</div>`;
-  const btn=(label,target,disabled=false,active=false)=>`<button class="page-btn ${active?'active':''}" data-page="${target}" type="button" ${disabled?'disabled':''} aria-label="Page ${target}">${label}</button>`;
-  let html=btn('←',page-1,page===1);for(let p=1;p<=pages;p++){if(p===1||p===pages||Math.abs(p-page)<=1)html+=btn(p,p,false,p===page);else if(p===2&&page>3||p===pages-1&&page<pages-2)html+='<span class="counter">…</span>';}html+=btn('→',page+1,page===pages);pag.innerHTML=html;
-  pag.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{page=Number(b.dataset.page);render();document.getElementById('filters').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
+const q=s=>document.querySelector(s), data=window.NL_DATA;
+const items=new Map([...document.querySelectorAll('.folio')].map(x=>[x.dataset.key,x]));
+const filters=[...document.querySelectorAll('[data-category]')], pager=q('#pagination'), gallery=q('.collection'), counter=q('#result-counter'), search=q('#work-search'), sort=q('#work-sort'), stage=q('#work-status'), reset=q('#reset');
+const iszh=()=>document.documentElement.lang==='zh-CN',str=(a,b)=>iszh()?b:a;
+const params=new URLSearchParams(location.search);
+let cat=params.get('category')||'All',page=Math.max(1,parseInt(params.get('page'),10)||1),num=9;
+if(!filters.some(x=>x.dataset.category===cat))cat='All';
+search.value=params.get('q')||'';
+for(const [key,sel] of [['status',stage],['sort',sort]]){sel.value=params.get(key)||'';if(sel.selectedIndex<0)sel.selectedIndex=0}
+function display(){
+ const needle=search.value.toLowerCase().trim().split(/\s+/);
+ const results=data.filter(x=>(cat==='All'||x.category===cat||x.domains.includes(cat))&&(!stage.value||x.status===stage.value)&&needle.every(part=>(x.search+' '+x.id).toLowerCase().includes(part)));
+ if(sort.value==='recent')results.sort((a,b)=>b.year-a.year);
+ if(sort.value==='title'){const k=iszh()?'title':'title_en';results.sort((a,b)=>a[k].localeCompare(b[k],document.documentElement.lang))}
+ const count=results.length,pages=Math.max(1,Math.ceil(count/num));page=Math.min(page,pages);
+ const url=new URLSearchParams();
+ for(const [k,v,d] of [['category',cat,'All'],['q',search.value,''],['page',page,1],['status',stage.value,''],['sort',sort.value,'default']])if(v!==d)url.set(k,v);
+ try{history.replaceState(null,'',location.pathname+(url.size?'?'+url:''))}catch{}
+ filters.forEach(f=>f.setAttribute('aria-pressed',String(f.dataset.category===cat)));
+ reset.disabled=!url.size;
+ counter.textContent=str(count+(count===1?' result':' results'),'共 '+count+' 项')+(pages>1?str('   /   Page '+page+' of '+pages,'   /   第 '+page+' 页，共 '+pages+' 页'):'');
+ gallery.replaceChildren(...results.slice((page-1)*num,page*num).map(x=>items.get(x.id)));
+ q('#no-match').hidden=count>0;
+ pager.replaceChildren();
+ function add(label,n){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=n<1||n>pages;
+ if(n===page)b.setAttribute('aria-current','page');
+ b.onclick=()=>{page=n;display();q('#filters').scrollIntoView({block:'start'});gallery.querySelector('a')?.focus({preventScroll:true})};pager.append(b)
  }
- document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;page=1;render()}));
- if(statusSelect){statusSelect.value=statusFilter;if(statusSelect.value!==statusFilter)statusFilter='';statusSelect.addEventListener('change',()=>{statusFilter=statusSelect.value;page=1;render()})}if(sortSelect){sortSelect.value=sort;if(sortSelect.value!==sort)sort='default';sortSelect.addEventListener('change',()=>{sort=sortSelect.value;page=1;render()})}search.value=q;search.addEventListener('input',()=>{q=search.value.trim();page=1;render()});render();
+ if(pages>1){add(str('Previous','上一页'),page-1);for(let n=1;n<=pages;n++)add(n,n);add(str('Next','下一页'),page+1)}
+}
+function start(){page=1;display()}
+filters.forEach(f=>f.onclick=()=>{cat=f.dataset.category;start()});
+reset.onclick=()=>{cat='All';search.value='';sort.selectedIndex=stage.selectedIndex=0;start();search.focus()};
+search.oninput=start;stage.onchange=sort.onchange=start;
+window.addEventListener('nightlan:lang',display);window.addEventListener('pageshow',display);display()
 })();
