@@ -1,11 +1,12 @@
 (()=>{
-const $=q=>document.querySelector(q),scene=$('#scene'),terrain=$('.terrain'),canvas=$('.terrain canvas'),toggle=$('#toggle-motion'),expand=$('#expand'),dialog=$('#theater'),slot=$('#art-slot'),motion=matchMedia('(prefers-reduced-motion: reduce)'),ctx=canvas.getContext('2d');
+const $=q=>document.querySelector(q),scene=$('#scene'),terrain=$('.terrain'),canvas=$('.terrain canvas'),toggle=$('#toggle-motion'),expand=$('#expand'),dialog=$('#theater'),slot=$('#art-slot'),motion=matchMedia('(prefers-reduced-motion: reduce)'),ctx=(()=>{try{return canvas.getContext('2d')}catch{return null}})();if(!ctx){toggle.hidden=true;expand.hidden=true;return}
 let paused=motion.matches,visible=true,raf=0,last=0,t=0,mx=0,my=0,gx=0,gy=0,live=0,px=0,py=0,seed=12;
 const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-const specks=Array.from({length:2450},(_,i)=>[350+rand()*1250,rand()*640,rand(),rand()*6.283,rand()*.95+.2,i%11===0]);
+const specks=Array.from({length:innerWidth<740?620:1550},(_,i)=>[350+rand()*1250,rand()*640,rand(),rand()*6.283,rand()*.95+.2,i%11===0]);
+const eclipse=()=>scene.classList.contains('eclipse');
 function size(){
- const d=Math.min(2,window.devicePixelRatio||1),w=Math.min(2740,Math.round(terrain.offsetWidth*d));
- canvas.width=w;canvas.height=Math.round(w*.45);ctx.setTransform(w/1600,0,0,w/1600,0,0);
+ const d=Math.min(1.6,window.devicePixelRatio||1),w=Math.min(2740,Math.round(terrain.offsetWidth*d));
+ canvas.width=w;canvas.height=Math.round(w*(eclipse()?.6:.45));ctx.setTransform(w/1600,0,0,w/1600,0,0);
 }
 function arc(cx,cy,r,ratio,angle,start,end,opacity,pattern=[]){
  ctx.beginPath();ctx.strokeStyle='rgba(183,212,238,'+opacity+')';ctx.lineWidth=.95;ctx.setLineDash(pattern);ctx.ellipse(cx,cy,r,r*ratio,angle,start,end);ctx.stroke();ctx.setLineDash([])
@@ -14,7 +15,29 @@ function plus(x,y,size,color){
  ctx.strokeStyle=color;ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x-size,y);ctx.lineTo(x+size,y);ctx.moveTo(x,y-size);ctx.lineTo(x,y+size);ctx.stroke()
 }
 function draw(){
- ctx.clearRect(0,0,1600,720);
+ ctx.clearRect(0,0,1600,960);
+ if(eclipse()){
+  ctx.save();ctx.translate(1128,396);ctx.rotate(-.343);
+  for(let i=0;i<specks.length;i++){
+   const [x,y,b,f,d,warm]=specks[i],r=212+b*b*400,a=f+t*.13*(1.65-b),u=r*Math.cos(a),v=r*(.15+.06*d)*Math.sin(a)+18*Math.cos(3*f)+12;
+   if(v<0&&Math.hypot(u,v)<185)continue;
+   ctx.globalAlpha=(.48+.39*Math.sin(d*18+t*1.6))*(.9-.58*b);
+   ctx.fillStyle=warm?'#b9e2ff':'#ffddb3';ctx.fillRect(u,v,d*(2.8-b),d*1.25)
+  }
+  ctx.restore();ctx.globalAlpha=1;
+  for(let i=0;i<specks.length;i+=3){
+   const [x,y,b,f,d,warm]=specks[i];
+   let u=x+Math.sin(f+t*b*.36)*12+mx*d*12,v=(y*1.4-t*(2+6*b)+my*9+96000)%960;
+   if(Math.hypot(u-1128,v-396)<186)continue;
+   const dx=u-px,dy=v-py,m=live*Math.exp(-(dx*dx+dy*dy)/11200);
+   ctx.globalAlpha=Math.min(1,.36+.32*Math.sin(f*9+t*(.8+b))+m);
+   ctx.fillStyle=warm?'#ff9857':'#cdedff';ctx.fillRect(u+dx*m*.65,v+dy*m*.65,d*1.55,d*1.55);
+  }
+  ctx.globalAlpha=1;
+  const a=.15*t-2.2;
+  arc(1128,396,228,1,0,a-1.4,a,.36,[1,5]);arc(1128,396,228,1,0,a-.2,a,.45);
+  plus(1128+228*Math.cos(a),396+228*Math.sin(a),4,'#ffdeb8');return;
+ }
  const cx=1053+mx*7,cy=208+my*7;
  arc(cx,cy,146,1,0,2.62,5.9,.32,[1,5]);
  arc(cx,cy,193,1,0,2.95,6.2,.21);
@@ -47,7 +70,7 @@ function draw(){
  }
 }
 function frame(now){
- if(!last||now-last>=32){
+ if(!last||now-last>=38){
  const dt=last?Math.min(55,now-last):0;t+=dt*.001;last=now;
  mx+=(gx-mx)*.075;my+=(gy-my)*.075;live=Math.max(0,live-.014);
  terrain.style.translate=(mx*6)+'px '+(my*4)+'px';draw()
@@ -62,7 +85,7 @@ function schedule(){
 function fit(){size();draw();schedule()}
 scene.addEventListener('pointermove',e=>{
  if(paused)return;
- const z=terrain.getBoundingClientRect();px=1600*(e.clientX-z.left)/z.width;py=720*(e.clientY-z.top)/z.height;
+ const z=terrain.getBoundingClientRect();px=1600*(e.clientX-z.left)/z.width;py=(eclipse()?960:720)*(e.clientY-z.top)/z.height;
  gx=(px-1030)/650;gy=(py-320)/390;live=1;
 },{passive:true});
 scene.onpointerleave=()=>{gx=gy=0};
@@ -75,5 +98,5 @@ expand.onclick=()=>{
 dialog.onclose=()=>{slot.append(scene);expand.setAttribute('aria-label','Expand artwork / 放大作品');fit();expand.focus({preventScroll:true})};
 document.addEventListener('visibilitychange',schedule);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;schedule()}).observe(slot);
-new ResizeObserver(fit).observe(terrain);fit()
+scene.addEventListener('artwork',fit);new ResizeObserver(fit).observe(terrain);fit()
 })();

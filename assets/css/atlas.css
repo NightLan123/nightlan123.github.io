@@ -108,7 +108,7 @@ h1 em{color:var(--orange);font-style:normal}
 .duo{min-width:0;width:100%;max-width:540px;margin-inline:auto}
 .wipe{position:relative;width:100%;aspect-ratio:1.05;overflow:hidden;border-radius:4px;isolation:isolate;background:#181c26}
 .portrait{position:absolute;inset:0;overflow:hidden}
-.portrait img{width:416.66667%;max-width:none;position:absolute;left:-2.222%;top:-19%}
+.portrait img{width:416.66667%;height:auto;max-width:none;position:absolute;left:-2.222%;top:-19%}
 .portrait.after{clip-path:inset(0 0 0 var(--w,50%))}.portrait.after img{left:-314.72222%}
 .f-cprf .portrait img{top:-30%}.f-cprf .portrait.after{border-left:0}.f-cprf .mount:after{content:"";position:absolute;left:50%;height:100%;background:white;width:1px}
 .knife{position:absolute;height:100%;background:#fff;width:2px;left:var(--w);margin-left:-1px}
@@ -374,3 +374,9 @@ h1 em{color:var(--orange);font-style:normal}
  .music-room .f-lai-shi-ge-feng-chun .mount{aspect-ratio:1.775}
 }
 @media(min-width:941px) and (max-width:1060px){.mast nav{gap:17px}.mastrow{gap:15px}}
+
+/* Preserve the two crops from the same image and keep the divider off unloaded portraits. */
+.wipe{scroll-margin-top:calc(var(--navh,78px) + 22px)}
+.wipe .cprf-status:not([hidden]){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center;color:#e2e9ef;background:#151d28;font-size:1rem;line-height:1.5}
+.cprf-status button{color:#ffcca8;border:1px solid #ba957d;border-radius:4px;padding:9px 15px;background:transparent;min-height:44px}
+.cprf-status button:hover{background:#332722}

@@ -15,7 +15,47 @@ document.addEventListener('click',e=>{if(!burger.contains(e.target))menu(false)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);burger.focus()}});
 document.addEventListener('focusin',e=>{if(!nav.contains(e.target)&&!burger.contains(e.target))menu(false)});
 matchMedia('(min-width:941px)').addEventListener('change',()=>menu(false));
-document.querySelectorAll('.wipe input').forEach(el=>{el.oninput=()=>el.parentElement.style.setProperty('--w',el.value+'%');el.oninput()});
+document.querySelectorAll('.wipe').forEach(wipe=>{
+ const range=wipe.querySelector('input[type=range]');
+ if(!range)return;
+ const sync=()=>wipe.style.setProperty('--w',range.value+'%');
+ range.addEventListener('input',sync);sync();
+ const status=wipe.querySelector('.cprf-status');
+ if(!status)return;
+ const layers=[...wipe.querySelectorAll('img[data-fallback]')];
+ const primary=layers[0].getAttribute('src'),secondary=layers[0].dataset.fallback;
+ const retry=status.querySelector('button');
+ let version=0;
+ function display(mode){
+  const ready=mode==='ready',failed=mode==='failed';
+  range.disabled=!ready;
+  status.hidden=ready;
+  status.querySelector('.cprf-wait').hidden=failed;
+  status.querySelector('.cprf-error').hidden=!failed;
+  retry.hidden=!failed;
+ }
+ function loadPair(url){
+  const attempt=++version;
+  display('loading');
+  // Keep both crops on the same encoding even when only one request fails.
+  function check(){
+   if(version!==attempt)return;
+   if(layers.some(img=>img.complete&&!img.naturalWidth)){
+    if(url===primary&&secondary)loadPair(secondary);
+    else display('failed');
+   }else if(layers.every(img=>img.complete&&img.naturalWidth>0)){
+    display('ready');
+   }
+  }
+  layers.forEach(img=>{
+    img.onload=img.onerror=check;
+    if(img.getAttribute('src')!==url)img.src=url;
+  });
+  check();
+ }
+ retry.addEventListener('click',()=>loadPair(primary));
+ loadPair(primary);
+});
 const demo=$('#story-test');
 if(demo){
  const boxes=demo.querySelectorAll('input');
