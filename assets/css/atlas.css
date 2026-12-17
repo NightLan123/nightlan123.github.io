@@ -321,7 +321,7 @@ h1 em{color:var(--orange);font-style:normal}
 [data-entry="design"]{--print:url(../editions/geometry.svg)}
 [data-entry="now"]{--print:url(../editions/now.svg)}
 [data-entry="writing"]{--print:url(../editions/verse.svg)}
-[data-entry="about"]{--print:url(../editions/terrain.webp)}
+
 @media(min-width:941px){
  .opener{position:relative;isolation:isolate;padding-right:39%}
  .opener:after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:37%;height:88%;background:var(--print,none) center/contain no-repeat;pointer-events:none}
