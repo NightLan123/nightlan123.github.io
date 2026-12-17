@@ -1,0 +1,10 @@
+/* Coordinates and crop of the cover only. */
+#scene .cityscape{position:absolute;inset:0;isolation:isolate;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 74% 56%,#122234,transparent 48%)}
+.cityscape canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.index .dusk #art-slot #scene:before{display:block;background:linear-gradient(90deg,#070a0f 5%,#070a0ff7 21%,#070a0fe8 37%,#070a0f47 55%,transparent 66%),linear-gradient(0deg,#070a0f 0%,transparent 18%)}
+#theater .cityscape{background:radial-gradient(ellipse at 50% 56%,#122234,transparent 68%)}
+@media(max-width:740px){
+ .dusk #scene .cityscape{inset:auto 0 0;height:clamp(355px,97vw,560px);background:radial-gradient(ellipse at 50% 54%,#122234,transparent 69%)}
+ .index .dusk #art-slot #scene:before{background:linear-gradient(0deg,#070a0f 0%,transparent 13%);inset:auto 0 0;height:clamp(355px,97vw,560px);mask-image:linear-gradient(black,transparent)}
+ .dusk .cityscape{mask-image:linear-gradient(transparent 7%,#000 22%,#000 82%,#0008)}
+}

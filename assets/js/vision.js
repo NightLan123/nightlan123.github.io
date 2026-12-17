@@ -39,7 +39,7 @@
    const back=el.getAttribute('aria-pressed')==='true';
    press(btn,!back&&el===btn);press(sunset,!back&&el===sunset);
    scene.classList.toggle('survey',!back&&el===btn);
-   scene.classList.toggle('eclipse',back);
+   scene.classList.toggle('synapse',back);
    scene.dispatchEvent(new Event('artwork'));
   };
   const s=q('.streetcase');
